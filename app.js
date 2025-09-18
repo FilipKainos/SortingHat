@@ -1,3 +1,23 @@
+
+// Settings modal logic
+const settingsBtn = document.getElementById('settings-btn');
+const settingsModal = document.getElementById('settings-modal');
+const closeSettings = document.getElementById('close-settings');
+const themeToggle = document.getElementById('theme-toggle');
+
+settingsBtn.onclick = () => {
+  settingsModal.classList.remove('hidden');
+};
+closeSettings.onclick = () => {
+  settingsModal.classList.add('hidden');
+};
+settingsModal.onclick = e => {
+  if (e.target === settingsModal) settingsModal.classList.add('hidden');
+};
+themeToggle.onclick = () => {
+  document.body.classList.toggle('dark-mode');
+  settingsModal.querySelector('.modal-content').classList.toggle('dark-mode');
+};
 let latestPick = null;
 // State
 let teams = [];

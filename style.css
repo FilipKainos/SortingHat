@@ -1,3 +1,125 @@
+/* Settings button (cog) */
+#settings-btn {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  z-index: 20;
+  padding: 0.2rem;
+  transition: filter 0.2s;
+}
+#settings-btn:hover svg {
+  filter: drop-shadow(0 0 4px #fc575e88);
+}
+
+/* Modal styles */
+.modal {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.modal.hidden { display: none !important; }
+.modal-content {
+  background: #fff6e0;
+  border-radius: 14px;
+  box-shadow: 0 4px 32px #fc575e33;
+  padding: 2.2rem 2.5rem 1.5rem 2.5rem;
+  min-width: 270px;
+  max-width: 90vw;
+  text-align: center;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  margin: 1.2rem 0 0.5rem 0;
+}
+body.dark-mode, .modal-content.dark-mode {
+  background: #23232b !important;
+  color: #fff !important;
+}
+body.dark-mode .container,
+body.dark-mode #draft-board,
+body.dark-mode #results-board {
+  background: #23232b !important;
+  color: #fff !important;
+}
+body.dark-mode .draft-card,
+body.dark-mode .modal-content {
+  background: #2d2d38 !important;
+  color: #fff !important;
+  border-color: #444 !important;
+}
+body.dark-mode .team-name { color: #f7b42c !important; }
+body.dark-mode .btn, body.dark-mode button {
+  background: linear-gradient(90deg,#fc575e 60%,#f7b42c 100%) !important;
+  color: #fff !important;
+}
+body.dark-mode .latest-pick {
+  background: linear-gradient(90deg,#f7b42c 60%,#fc575e 100%) !important;
+  color: #23232b !important;
+  border-color: #f7b42c !important;
+}
+body.dark-mode input,
+body.dark-mode input[type="text"],
+body.dark-mode input[type="number"],
+body.dark-mode textarea {
+  background: #18181d !important;
+  color: #fff !important;
+  border: 2px solid #f7b42c !important;
+}
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+  color: #eee !important;
+  opacity: 1 !important;
+}
+body.dark-mode label,
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode h5,
+body.dark-mode h6,
+body.dark-mode .setup-label,
+body.dark-mode .setup-error,
+body.dark-mode #setup-error,
+body.dark-mode .team-name,
+body.dark-mode .setting-row label {
+  color: #fff !important;
+}
+body.dark-mode li,
+body.dark-mode .list li {
+  color: #23232b !important;
+}
+body.dark-mode #team-list li,
+body.dark-mode #person-list li {
+  color: #23232b !important;
+}
+body.dark-mode .draft-card {
+  background: #23232b !important;
+  color: #fff !important;
+  border-color: #f7b42c !important;
+}
+body.dark-mode .draft-card .team-picks {
+  background: #18181d !important;
+  color: #fff !important;
+  border: 1.5px solid #444 !important;
+}
+body.dark-mode .draft-card .team-picks.latest-pick {
+  background: #fff !important;
+  color: #23232b !important;
+  border-color: #f7b42c !important;
+}
+body.dark-mode .draft-card .team-picks.latest-pick {
+  color: #111 !important;
+}
 /* Highlight and animate the latest pick in draft card layout */
 .draft-card .team-picks.latest-pick {
   background: linear-gradient(90deg, #f7b42c 60%, #fc575e 100%) !important;

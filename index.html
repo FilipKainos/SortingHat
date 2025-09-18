@@ -7,7 +7,23 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
+    <button id="settings-btn" aria-label="Settings" title="Settings">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#23232b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #23232b);">
+        <circle cx="12" cy="12" r="3.5"/>
+        <path d="M19.43 12.98c.04-.32.07-.65.07-.98s-.03-.66-.07-.98l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.6-.22l-2.49 1a7.03 7.03 0 0 0-1.7-.98l-.38-2.65A.5.5 0 0 0 13 2h-4a.5.5 0 0 0-.5.42l-.38 2.65a7.03 7.03 0 0 0-1.7.98l-2.49-1a.5.5 0 0 0-.6.22l-2 3.46a.5.5 0 0 0 .12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .6.22l2.49-1c.52.38 1.08.72 1.7.98l.38 2.65A.5.5 0 0 0 9 22h4a.5.5 0 0 0 .5-.42l.38-2.65a7.03 7.03 0 0 0 1.7-.98l2.49 1a.5.5 0 0 0 .6-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65z"/>
+      </svg>
+    </button>
+    <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-content">
+        <h2 id="settings-title">Accessibility Settings</h2>
+        <div class="setting-row">
+          <label for="theme-toggle">Theme:</label>
+          <button id="theme-toggle" class="btn">Toggle Light/Dark Mode</button>
+        </div>
+        <button id="close-settings" class="btn" style="margin-top:1.2rem">Close</button>
+      </div>
+    </div>
+    <div class="container">
   <div class="confetti"></div>
     <h1>Draft Pick Application</h1>
     <!-- Setup Phase -->
