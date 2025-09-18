@@ -5,6 +5,7 @@ let draftOrder = [];
 let draftResults = {};
 let draftIndex = 0;
 let phase = 'setup';
+let roundTeamOrders = [];
 
 // DOM Elements
 const setupPhase = document.getElementById('setup-phase');
@@ -172,6 +173,12 @@ function startDraft() {
   draftResults = {};
   teams.forEach(t => draftResults[t] = []);
   draftIndex = 0;
+  // Prepare random team order for each round
+  roundTeamOrders = [];
+  const rounds = Math.ceil(draftOrder.length / teams.length);
+  for (let r = 0; r < rounds; r++) {
+    roundTeamOrders.push(shuffle([...teams]));
+  }
   showPhase('draft');
   renderDraft();
 }
@@ -195,8 +202,8 @@ function renderDraft() {
     const th = document.createElement('th');
     th.textContent = t;
     th.style.padding = '0.5rem';
-    th.style.background = idx === (draftIndex % teams.length) ? '#f7b42c33' : '#fff6e0';
-    th.style.color = idx === (draftIndex % teams.length) ? '#fc575e' : '#fc575eaa';
+    th.style.background = '#fff6e0';
+    th.style.color = '#fc575eaa';
     th.style.fontWeight = 'bold';
     th.style.fontSize = '1.1rem';
     th.style.borderRadius = '7px 7px 0 0';
@@ -223,15 +230,19 @@ function renderDraft() {
   }
   draftBoard.appendChild(table);
 
+  // Figure out current round and team
+  const round = Math.floor(draftIndex / teams.length);
+  const pickInRound = draftIndex % teams.length;
+  const teamOrder = roundTeamOrders[round] || teams;
+  const teamTurn = teamOrder[pickInRound] || '';
+
   if (draftIndex >= draftOrder.length) {
     draftProgress.innerHTML = `<span style='color:#f7b42c'>Draft complete!</span>`;
     remainingPeople.innerHTML = `<strong>0</strong> participant(s) left.`;
     nextPickBtn.disabled = false;
     nextPickBtn.textContent = 'Finish Draft';
   } else {
-    const round = Math.floor(draftIndex / teams.length) + 1;
-    const teamTurn = teams[draftIndex % teams.length];
-    draftProgress.innerHTML = `<span style=\"color:#f7b42c\">Round ${round}</span> – <span style=\"color:#fc575e;font-weight:700\">${teamTurn}</span>'s turn`;
+    draftProgress.innerHTML = `<span style=\"color:#f7b42c\">Round ${round+1}</span> – <span style=\"color:#fc575e;font-weight:700\">${teamTurn}</span>'s turn`;
     const unassigned = draftOrder.slice(draftIndex);
     const remaining = unassigned.length;
     remainingPeople.innerHTML = `<strong>${remaining}</strong> participant(s) left: <span style=\"color:#fc575e\">${unassigned.join(', ')}</span>`;
@@ -241,18 +252,24 @@ function renderDraft() {
 }
 nextPickBtn.onclick = () => {
   if (draftIndex < draftOrder.length) {
-    const team = teams[draftIndex % teams.length];
+    // Use randomized team order for each round
+    const round = Math.floor(draftIndex / teams.length);
+    const pickInRound = draftIndex % teams.length;
+    const teamOrder = roundTeamOrders[round] || teams;
+    const team = teamOrder[pickInRound];
     draftResults[team].push(draftOrder[draftIndex]);
     draftIndex++;
     renderDraft();
-    // If after this pick, we're at the end, update button to Finish Draft
     if (draftIndex >= draftOrder.length) {
       nextPickBtn.textContent = 'Finish Draft';
     }
   } else {
     // If not all picks are made, auto-assign remaining participants
     while (draftIndex < draftOrder.length) {
-      const team = teams[draftIndex % teams.length];
+      const round = Math.floor(draftIndex / teams.length);
+      const pickInRound = draftIndex % teams.length;
+      const teamOrder = roundTeamOrders[round] || teams;
+      const team = teamOrder[pickInRound];
       draftResults[team].push(draftOrder[draftIndex]);
       draftIndex++;
     }
