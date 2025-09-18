@@ -1,3 +1,5 @@
+
+
 // Settings modal logic
 const settingsBtn = document.getElementById('settings-btn');
 const settingsModal = document.getElementById('settings-modal');
@@ -49,6 +51,8 @@ const resultsBoard = document.getElementById('results-board');
 const restartBtn = document.getElementById('restart');
 const assignAllBtn = document.getElementById('assign-all');
 const resetPicksBtn = document.getElementById('reset-picks');
+const rouletteContainer = document.getElementById('roulette-container');
+let rouletteWheel = null;
 
 // Utility
 function renderTeams() {
@@ -347,32 +351,7 @@ function renderDraft() {
     cardWrap.appendChild(card);
   }
   draftBoard.appendChild(cardWrap);
-  draftBoard.table = null; // No table anymore
-  // No table to update, all picks are in cards
-  // Update only the changed cell
-  const table = draftBoard.table;
-  // rounds already declared above
-  for (let r = 0; r < rounds; r++) {
-    for (let idx = 0; idx < teams.length; idx++) {
-      const t = teams[idx];
-      const td = table.rows[r+1]?.cells[idx];
-      if (td) {
-        td.textContent = draftResults[t][r] || '';
-        td.classList.remove('latest-pick');
-      }
-    }
-  }
-  // Highlight the most recent pick
-  if (draftIndex > 0) {
-    const lastPickIdx = draftIndex - 1;
-    const lastRound = Math.floor(lastPickIdx / teams.length);
-    const lastPickInRound = lastPickIdx % teams.length;
-    const lastTeamOrder = roundTeamOrders[lastRound] || teams;
-    const lastTeam = lastTeamOrder[lastPickInRound];
-    const teamIdx = teams.indexOf(lastTeam);
-    const td = table.rows[lastRound+1]?.cells[teamIdx];
-    if (td) td.classList.add('latest-pick');
-  }
+  // No table-based rendering or updates needed
 
   // Figure out current round and team
   const round = Math.floor(draftIndex / teams.length);
@@ -632,11 +611,4 @@ const originalShowPhase = showPhase;
 showPhase = function(p) {
   originalShowPhase(p);
   setTimeout(animateAllCards, 0);
-};
-
-// Patch renderDraft to animate cards after rendering
-const originalRenderDraft = renderDraft;
-renderDraft = function() {
-  originalRenderDraft();
-  animateAllCards();
 };
