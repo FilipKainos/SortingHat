@@ -223,21 +223,20 @@ function renderDraft() {
   }
   draftBoard.appendChild(table);
 
-  // Progress
-  const round = Math.floor(draftIndex / teams.length) + 1;
-  const teamTurn = teams[draftIndex % teams.length];
-  draftProgress.innerHTML = `<span style="color:#f7b42c">Round ${round}</span> – <span style="color:#fc575e;font-weight:700">${teamTurn}</span>'s turn`;
-
-  // Remaining participants
-  const remaining = draftOrder.length - draftIndex;
-  const unassigned = draftOrder.slice(draftIndex);
-  remainingPeople.innerHTML = `<strong>${remaining}</strong> participant(s) left: <span style="color:#fc575e">${unassigned.join(', ')}</span>`;
-
-  nextPickBtn.disabled = draftIndex >= draftOrder.length;
   if (draftIndex >= draftOrder.length) {
+    draftProgress.innerHTML = `<span style='color:#f7b42c'>Draft complete!</span>`;
+    remainingPeople.innerHTML = `<strong>0</strong> participant(s) left.`;
+    nextPickBtn.disabled = false;
     nextPickBtn.textContent = 'Finish Draft';
   } else {
-    nextPickBtn.textContent = 'Next Pick';
+    const round = Math.floor(draftIndex / teams.length) + 1;
+    const teamTurn = teams[draftIndex % teams.length];
+    draftProgress.innerHTML = `<span style=\"color:#f7b42c\">Round ${round}</span> – <span style=\"color:#fc575e;font-weight:700\">${teamTurn}</span>'s turn`;
+    const unassigned = draftOrder.slice(draftIndex);
+    const remaining = unassigned.length;
+    remainingPeople.innerHTML = `<strong>${remaining}</strong> participant(s) left: <span style=\"color:#fc575e\">${unassigned.join(', ')}</span>`;
+    nextPickBtn.disabled = false;
+    nextPickBtn.textContent = draftIndex === draftOrder.length - 1 ? 'Finish Draft' : 'Next Pick';
   }
 }
 nextPickBtn.onclick = () => {
@@ -246,7 +245,17 @@ nextPickBtn.onclick = () => {
     draftResults[team].push(draftOrder[draftIndex]);
     draftIndex++;
     renderDraft();
+    // If after this pick, we're at the end, update button to Finish Draft
+    if (draftIndex >= draftOrder.length) {
+      nextPickBtn.textContent = 'Finish Draft';
+    }
   } else {
+    // If not all picks are made, auto-assign remaining participants
+    while (draftIndex < draftOrder.length) {
+      const team = teams[draftIndex % teams.length];
+      draftResults[team].push(draftOrder[draftIndex]);
+      draftIndex++;
+    }
     showResults();
   }
 };
@@ -294,11 +303,12 @@ function launchConfetti() {
 }
 startDraftBtn.onclick = startDraft;
 restartBtn.onclick = () => {
-  teams = [];
-  people = [];
-  renderTeams();
-  renderPeople();
+  // Only clear draft assignments/results, keep teams and people for a new draft
+  draftOrder = [];
+  draftResults = {};
+  draftIndex = 0;
   showPhase('setup');
+  clearSetupError();
 };
 // Initial render
 renderTeams();
