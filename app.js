@@ -234,6 +234,9 @@ function shuffle(arr) {
 function renderDraft() {
   // Visual round-based board
   // Only create the table once and update cells for new picks
+  // Remove any previous flex card layout
+  const oldCards = draftBoard.querySelector('.draft-cards-flex');
+  if (oldCards) oldCards.remove();
   if (!draftBoard.table) {
     const rounds = Math.ceil(people.length / teams.length);
     const table = document.createElement('table');
@@ -272,8 +275,62 @@ function renderDraft() {
       table.appendChild(row);
     }
     draftBoard.innerHTML = '';
-    draftBoard.appendChild(table);
-    draftBoard.table = table;
+  // Always wrap table in a scrollable div with .scroll-x
+  const scrollDiv = document.createElement('div');
+  scrollDiv.className = 'scroll-x';
+  scrollDiv.appendChild(table);
+  draftBoard.appendChild(scrollDiv);
+  draftBoard.table = table;
+    // --- FLEX CARD LAYOUT FOR MOBILE ---
+    const cardsFlex = document.createElement('div');
+    cardsFlex.className = 'draft-cards-flex';
+    cardsFlex.style.display = 'none'; // default hidden, shown by CSS on mobile
+    teams.forEach((t, idx) => {
+      const card = document.createElement('div');
+      card.className = 'draft-card';
+      // Team name
+      const name = document.createElement('div');
+      name.className = 'team-name';
+      name.textContent = t;
+      card.appendChild(name);
+      // Team picks (vertical)
+      for (let r = 0; r < rounds; r++) {
+        const pickCell = document.createElement('div');
+        pickCell.className = 'team-picks';
+        // If pick exists, show it
+        if (table.rows[r+1] && table.rows[r+1].cells[idx] && table.rows[r+1].cells[idx].textContent) {
+          pickCell.textContent = table.rows[r+1].cells[idx].textContent;
+        } else {
+          pickCell.textContent = '';
+        }
+        card.appendChild(pickCell);
+      }
+      cardsFlex.appendChild(card);
+    });
+    cardsFlex.style.gap = '1rem';
+    cardsFlex.style.marginTop = '0.5rem';
+    draftBoard.appendChild(cardsFlex);
+  }
+  // After updating table, update flex cards for mobile
+  const cardsFlex = draftBoard.querySelector('.draft-cards-flex');
+  if (cardsFlex && draftBoard.table) {
+    // Update picks in cards
+    const rounds = Math.ceil(people.length / teams.length);
+    teams.forEach((t, idx) => {
+      const card = cardsFlex.children[idx];
+      if (!card) return;
+      // Update picks
+      let pickIdx = 0;
+      for (let r = 0; r < rounds; r++) {
+        const pickCell = card.querySelectorAll('.team-picks')[r];
+        if (draftBoard.table.rows[r+1] && draftBoard.table.rows[r+1].cells[idx]) {
+          pickCell.textContent = draftBoard.table.rows[r+1].cells[idx].textContent;
+        } else {
+          pickCell.textContent = '';
+        }
+        pickIdx++;
+      }
+    });
   }
   // Update only the changed cell
   const table = draftBoard.table;
@@ -405,7 +462,7 @@ function showResults() {
     card.style.flexDirection = 'column';
     card.style.alignItems = 'center';
     card.style.border = '2px solid #f7b42c33';
-    card.innerHTML = `<div style="color:#fc575e;font-size:1.15rem;font-weight:700;margin-bottom:0.7rem;">${t}</div>`;
+    card.innerHTML = `<div style=\"color:#fc575e;font-size:1.15rem;font-weight:700;margin-bottom:0.7rem;\">${t}</div>`;
     const ul = document.createElement('ul');
     ul.style.listStyle = 'none';
     ul.style.padding = '0';
@@ -424,7 +481,11 @@ function showResults() {
     card.appendChild(ul);
     cardWrap.appendChild(card);
   });
-  resultsBoard.appendChild(cardWrap);
+  // Always wrap cards in a scrollable div
+  const scrollDiv = document.createElement('div');
+  scrollDiv.className = 'scroll-x';
+  scrollDiv.appendChild(cardWrap);
+  resultsBoard.appendChild(scrollDiv);
   // Animate confetti
   launchConfetti();
 }
