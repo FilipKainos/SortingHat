@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Draft Pick Application</title>
+  <style>
+    body {
+      font-family: 'Quicksand', 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #f7b42c 0%, #fc575e 100%);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 800px;
+      margin: 2.5rem auto;
+      background: rgba(255,255,255,0.97);
+      border-radius: 18px;
+      box-shadow: 0 6px 32px #fc575e33, 0 1.5px 8px #f7b42c33;
+      padding: 2.5rem 2rem 2rem 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    h1 {
+      text-align: center;
+      font-size: 2.5rem;
+      letter-spacing: 2px;
+      color: #fc575e;
+      margin-bottom: 0.5rem;
+      font-weight: 800;
+      text-shadow: 0 2px 8px #f7b42c44;
+    }
+    h2 {
+      text-align: center;
+      color: #f7b42c;
+      margin-top: 0.5rem;
+      margin-bottom: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    h3 {
+      color: #fc575e;
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+    .hidden { display: none; }
+    .flex {
+      display: flex;
+      gap: 2rem;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .list {
+      margin: 1rem 0 0.5rem 0;
+      padding: 0;
+      list-style: none;
+    }
+    .list li {
+      background: #fff6e0;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 4px #f7b42c22;
+      font-size: 1.08rem;
+      transition: background 0.2s;
+    }
+    .list li:hover {
+      background: #ffe3c0;
+    }
+    .list button {
+      margin-left: 0.5rem;
+      background: #fc575e;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .list button:hover {
+      background: #f7b42c;
+      color: #fc575e;
+      transform: scale(1.08);
+    }
+    form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 0.5rem 0.7rem;
+      border: 1.5px solid #fc575e;
+      border-radius: 6px;
+      font-size: 1rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+    input[type="text"]:focus {
+      border: 1.5px solid #f7b42c;
+    }
+    button, .btn {
+      background: linear-gradient(90deg, #fc575e 60%, #f7b42c 100%);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 0.5rem 1.2rem;
+      font-size: 1.08rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px #fc575e22;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover, .btn:hover {
+      background: linear-gradient(90deg, #f7b42c 60%, #fc575e 100%);
+      color: #fc575e;
+      transform: scale(1.05);
+    }
+    #setup-error, .error {
+      color: #fc575e;
+      background: #fff0f0;
+      border-left: 4px solid #fc575e;
+      border-radius: 4px;
+      padding: 0.4rem 0.8rem;
+      margin: 0.7rem 0 0.5rem 0;
+      font-size: 1.05rem;
+      display: none;
+    }
+    #setup-error.active, .error.active {
+      display: block;
+    }
+    #draft-board, #results-board {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+    #draft-board > div, #results-board > div {
+      background: #f7b42c11;
+      border-radius: 10px;
+      box-shadow: 0 1px 6px #fc575e22;
+      padding: 1rem 1.2rem;
+      min-width: 160px;
+      text-align: center;
+      font-size: 1.08rem;
+      font-weight: 500;
+    }
+    #draft-progress {
+      text-align: center;
+      font-size: 1.15rem;
+      color: #fc575e;
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    #remaining-people {
+      text-align: center;
+      color: #f7b42c;
+      font-size: 1.05rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 700px) {
+      .container { padding: 1rem; }
+      .flex { flex-direction: column; gap: 1rem; }
+      #draft-board > div, #results-board > div { min-width: 120px; padding: 0.7rem 0.5rem; }
+    }
+    /* Fun confetti effect (static for now) */
+    .confetti {
+      position: absolute;
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+      top: 0; left: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .confetti span {
+      position: absolute;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      opacity: 0.7;
+      background: var(--color);
+      top: var(--top);
+      left: var(--left);
+      animation: confetti-fall 2.5s linear infinite;
+    }
+    @keyframes confetti-fall {
+      0% { transform: translateY(-30px) rotate(0deg); }
+      100% { transform: translateY(100vh) rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="confetti">
+      <span style="--color:#fc575e; --top:10%; --left:5%;"></span>
+      <span style="--color:#f7b42c; --top:20%; --left:80%;"></span>
+      <span style="--color:#fc575e; --top:60%; --left:60%;"></span>
+      <span style="--color:#f7b42c; --top:40%; --left:30%;"></span>
+      <span style="--color:#fc575e; --top:80%; --left:70%;"></span>
+      <span style="--color:#f7b42c; --top:70%; --left:15%;"></span>
+      <span style="--color:#fc575e; --top:15%; --left:60%;"></span>
+      <span style="--color:#f7b42c; --top:55%; --left:45%;"></span>
+    </div>
+    <h1>Draft Pick Application</h1>
+    <!-- Setup Phase -->
+    <section id="setup-phase">
+      <h2>Setup</h2>
+      <div class="flex">
+        <div style="flex:1">
+          <h3>Teams</h3>
+          <form id="team-form">
+            <input type="text" id="team-name" placeholder="Team name" required>
+            <button type="submit">Add Team</button>
+          </form>
+          <ul id="team-list" class="list"></ul>
+        </div>
+        <div style="flex:1">
+          <h3>Participants</h3>
+          <form id="person-form">
+            <input type="text" id="person-name" placeholder="Participant name" required>
+            <button type="submit">Add Person</button>
+          </form>
+          <ul id="person-list" class="list"></ul>
+        </div>
+      </div>
+      <div id="setup-error" class="error"></div>
+      <button id="start-draft">Start Draft</button>
+    </section>
+
+    <!-- Draft Phase -->
+    <section id="draft-phase" class="hidden">
+      <h2>Draft In Progress</h2>
+      <div id="draft-board"></div>
+      <div id="draft-progress"></div>
+      <button id="next-pick">Next Pick</button>
+      <div id="remaining-people"></div>
+    </section>
+
+    <!-- Results Phase -->
+    <section id="results-phase" class="hidden">
+      <h2>Draft Results</h2>
+      <div id="results-board"></div>
+      <button id="restart">Restart Draft</button>
+    </section>
+  </div>
+  <script>
+    // State
+    let teams = [];
+    let people = [];
+    let draftOrder = [];
+    let draftResults = {};
+    let draftIndex = 0;
+    let phase = 'setup';
+
+    // DOM Elements
+    const setupPhase = document.getElementById('setup-phase');
+    const draftPhase = document.getElementById('draft-phase');
+    const resultsPhase = document.getElementById('results-phase');
+    const teamForm = document.getElementById('team-form');
+    const teamNameInput = document.getElementById('team-name');
+    const teamList = document.getElementById('team-list');
+    const personForm = document.getElementById('person-form');
+    const personNameInput = document.getElementById('person-name');
+    const personList = document.getElementById('person-list');
+    const setupError = document.getElementById('setup-error');
+    const startDraftBtn = document.getElementById('start-draft');
+    const draftBoard = document.getElementById('draft-board');
+    const draftProgress = document.getElementById('draft-progress');
+    const nextPickBtn = document.getElementById('next-pick');
+    const remainingPeople = document.getElementById('remaining-people');
+    const resultsBoard = document.getElementById('results-board');
+    const restartBtn = document.getElementById('restart');
+
+    // Utility
+    function renderTeams() {
+      teamList.innerHTML = '';
+      teams.forEach((team, i) => {
+        const li = document.createElement('li');
+        li.textContent = team;
+        const edit = document.createElement('button');
+        edit.textContent = 'Edit';
+        edit.onclick = () => editTeam(i);
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.onclick = () => deleteTeam(i);
+        li.append(' ', edit, del);
+        teamList.appendChild(li);
+      });
+    }
+    function renderPeople() {
+      personList.innerHTML = '';
+      people.forEach((person, i) => {
+        const li = document.createElement('li');
+        li.textContent = person;
+        const edit = document.createElement('button');
+        edit.textContent = 'Edit';
+        edit.onclick = () => editPerson(i);
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.onclick = () => deletePerson(i);
+        li.append(' ', edit, del);
+        personList.appendChild(li);
+      });
+    }
+    function showPhase(p) {
+      setupPhase.classList.toggle('hidden', p !== 'setup');
+      draftPhase.classList.toggle('hidden', p !== 'draft');
+      resultsPhase.classList.toggle('hidden', p !== 'results');
+      phase = p;
+    }
+    function validateSetup() {
+      if (teams.length < 2) return 'At least 2 teams required.';
+      if (people.length < 2) return 'At least 2 participants required.';
+      return '';
+    }
+
+    // Team/Person Management
+    teamForm.onsubmit = e => {
+      e.preventDefault();
+      const name = teamNameInput.value.trim();
+      if (!name) return;
+      teams.push(name);
+      teamNameInput.value = '';
+      renderTeams();
+    };
+    personForm.onsubmit = e => {
+      e.preventDefault();
+      const name = personNameInput.value.trim();
+      if (!name) return;
+      people.push(name);
+      personNameInput.value = '';
+      renderPeople();
+    };
+    function editTeam(i) {
+      const newName = prompt('Edit team name:', teams[i]);
+      if (newName) {
+        teams[i] = newName.trim();
+        renderTeams();
+      }
+    }
+    function deleteTeam(i) {
+      teams.splice(i, 1);
+      renderTeams();
+    }
+    function editPerson(i) {
+      const newName = prompt('Edit participant name:', people[i]);
+      if (newName) {
+        people[i] = newName.trim();
+        renderPeople();
+      }
+    }
+    function deletePerson(i) {
+      people.splice(i, 1);
+      renderPeople();
+    }
+
+    // Draft Logic
+    function startDraft() {
+      const err = validateSetup();
+      if (err) {
+        setupError.textContent = err;
+        return;
+      }
+      setupError.textContent = '';
+      // Prepare draft
+      draftOrder = shuffle([...people]);
+      draftResults = {};
+      teams.forEach(t => draftResults[t] = []);
+      draftIndex = 0;
+      showPhase('draft');
+      renderDraft();
+    }
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+    function renderDraft() {
+      // Show current team rosters
+      draftBoard.innerHTML = '';
+      teams.forEach(t => {
+        const div = document.createElement('div');
+        div.innerHTML = `<strong>${t}</strong>: ${draftResults[t].join(', ')}`;
+        draftBoard.appendChild(div);
+      });
+      // Progress
+      const round = Math.floor(draftIndex / teams.length) + 1;
+      const teamTurn = teams[draftIndex % teams.length];
+      draftProgress.textContent = `Round ${round} – ${teamTurn}'s turn`;
+      // Remaining
+      const remaining = draftOrder.length - draftIndex;
+      remainingPeople.textContent = `${remaining} participant(s) left to assign.`;
+      nextPickBtn.disabled = draftIndex >= draftOrder.length;
+      if (draftIndex >= draftOrder.length) {
+        nextPickBtn.textContent = 'Finish Draft';
+      } else {
+        nextPickBtn.textContent = 'Next Pick';
+      }
+    }
+    nextPickBtn.onclick = () => {
+      if (draftIndex < draftOrder.length) {
+        const team = teams[draftIndex % teams.length];
+        draftResults[team].push(draftOrder[draftIndex]);
+        draftIndex++;
+        renderDraft();
+      } else {
+        showResults();
+      }
+    };
+    function showResults() {
+      showPhase('results');
+      resultsBoard.innerHTML = '';
+      teams.forEach(t => {
+        const div = document.createElement('div');
+        div.innerHTML = `<strong>${t}</strong>: ${draftResults[t].join(', ')}`;
+        resultsBoard.appendChild(div);
+      });
+      // Show fun message
+      const msg = document.createElement('div');
+      msg.style.textAlign = 'center';
+      msg.style.fontSize = '1.4rem';
+      msg.style.fontWeight = '700';
+      msg.style.margin = '1.2rem 0 0.5rem 0';
+      msg.style.color = '#fc575e';
+      msg.innerHTML = '🎉 Draft Complete! Teams are ready! 🎉';
+      resultsBoard.prepend(msg);
+      // Animate confetti
+      launchConfetti();
+    }
+
+    // Confetti animation
+    function launchConfetti() {
+      const confetti = document.querySelector('.confetti');
+      if (!confetti) return;
+      confetti.innerHTML = '';
+      const colors = ['#fc575e', '#f7b42c', '#fff6e0', '#ffe3c0'];
+      const count = 40;
+      for (let i = 0; i < count; i++) {
+        const span = document.createElement('span');
+        span.style.setProperty('--color', colors[Math.floor(Math.random()*colors.length)]);
+        span.style.setProperty('--top', Math.random()*10 + '%');
+        span.style.setProperty('--left', Math.random()*100 + '%');
+        span.style.opacity = 0.7 + Math.random()*0.3;
+        span.style.width = span.style.height = (10 + Math.random()*10) + 'px';
+        span.style.animationDelay = (Math.random()*1.5) + 's';
+        confetti.appendChild(span);
+      }
+      // Remove confetti after 3s
+      setTimeout(() => {
+        confetti.innerHTML = '';
+      }, 3200);
+    }
+    startDraftBtn.onclick = startDraft;
+    restartBtn.onclick = () => {
+      teams = [];
+      people = [];
+      renderTeams();
+      renderPeople();
+      showPhase('setup');
+    };
+    // Initial render
+    renderTeams();
+    renderPeople();
+    showPhase('setup');
+  </script>
+</body>
+</html>
