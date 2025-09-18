@@ -19,6 +19,8 @@ const personNameInput = document.getElementById('person-name');
 const personList = document.getElementById('person-list');
 const setupError = document.getElementById('setup-error');
 const startDraftBtn = document.getElementById('start-draft');
+const teamSizeInput = document.getElementById('team-size');
+let maxTeamSize = null;
 const draftBoard = document.getElementById('draft-board');
 const draftProgress = document.getElementById('draft-progress');
 const nextPickBtn = document.getElementById('next-pick');
@@ -66,6 +68,11 @@ function showPhase(p) {
 function validateSetup() {
   if (teams.length < 2) return 'At least 2 teams required.';
   if (people.length < 2) return 'At least 2 participants required.';
+  if (teamSizeInput.value) {
+    const val = parseInt(teamSizeInput.value, 10);
+    if (isNaN(val) || val < 1) return 'Max team size must be a positive integer.';
+    if (val * teams.length < people.length) return 'Not enough teams or team size too small for all participants.';
+  }
   return '';
 }
 
@@ -173,6 +180,7 @@ function startDraft() {
   draftResults = {};
   teams.forEach(t => draftResults[t] = []);
   draftIndex = 0;
+  maxTeamSize = teamSizeInput.value ? parseInt(teamSizeInput.value, 10) : null;
   // Prepare random team order for each round
   roundTeamOrders = [];
   const rounds = Math.ceil(draftOrder.length / teams.length);
@@ -256,7 +264,21 @@ nextPickBtn.onclick = () => {
     const round = Math.floor(draftIndex / teams.length);
     const pickInRound = draftIndex % teams.length;
     const teamOrder = roundTeamOrders[round] || teams;
-    const team = teamOrder[pickInRound];
+    // Find next team that hasn't reached max size (if set)
+    let team = null;
+    let searchCount = 0;
+    do {
+      team = teamOrder[(pickInRound + searchCount) % teams.length];
+      searchCount++;
+    } while (
+      maxTeamSize && draftResults[team].length >= maxTeamSize && searchCount <= teams.length
+    );
+    if (maxTeamSize && draftResults[team].length >= maxTeamSize) {
+      // All teams are full, skip pick
+      draftIndex++;
+      renderDraft();
+      return;
+    }
     draftResults[team].push(draftOrder[draftIndex]);
     draftIndex++;
     renderDraft();
@@ -269,7 +291,19 @@ nextPickBtn.onclick = () => {
       const round = Math.floor(draftIndex / teams.length);
       const pickInRound = draftIndex % teams.length;
       const teamOrder = roundTeamOrders[round] || teams;
-      const team = teamOrder[pickInRound];
+      // Find next team that hasn't reached max size (if set)
+      let team = null;
+      let searchCount = 0;
+      do {
+        team = teamOrder[(pickInRound + searchCount) % teams.length];
+        searchCount++;
+      } while (
+        maxTeamSize && draftResults[team].length >= maxTeamSize && searchCount <= teams.length
+      );
+      if (maxTeamSize && draftResults[team].length >= maxTeamSize) {
+        draftIndex++;
+        continue;
+      }
       draftResults[team].push(draftOrder[draftIndex]);
       draftIndex++;
     }
