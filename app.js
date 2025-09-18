@@ -124,6 +124,7 @@ function showPhase(p) {
 function validateSetup() {
   if (teams.length < 2) return 'At least 2 teams required.';
   if (people.length < 2) return 'At least 2 participants required.';
+  if (teams.length > people.length) return 'Number of teams cannot exceed number of participants.';
   if (teamSizeInput.value) {
     const val = parseInt(teamSizeInput.value, 10);
     if (isNaN(val) || val < 1) return 'Max team size must be a positive integer.';
@@ -232,44 +233,72 @@ function shuffle(arr) {
 }
 function renderDraft() {
   // Visual round-based board
-  draftBoard.innerHTML = '';
-  const rounds = Math.ceil(people.length / teams.length);
-  const table = document.createElement('table');
-  table.style.width = '100%';
-  table.style.borderCollapse = 'collapse';
-  // Header row: team names
-  const header = document.createElement('tr');
-  teams.forEach((t, idx) => {
-    const th = document.createElement('th');
-    th.textContent = t;
-    th.style.padding = '0.5rem';
-    th.style.background = '#fff6e0';
-    th.style.color = '#fc575eaa';
-    th.style.fontWeight = 'bold';
-    th.style.fontSize = '1.1rem';
-    th.style.borderRadius = '7px 7px 0 0';
-    header.appendChild(th);
-  });
-  table.appendChild(header);
-  // Rows: rounds
-  for (let r = 0; r < rounds; r++) {
-    const row = document.createElement('tr');
+  // Only create the table once and update cells for new picks
+  if (!draftBoard.table) {
+    const rounds = Math.ceil(people.length / teams.length);
+    const table = document.createElement('table');
+    table.style.width = '100%';
+    table.style.borderCollapse = 'collapse';
+    // Header row: team names
+    const header = document.createElement('tr');
     teams.forEach((t, idx) => {
-      const td = document.createElement('td');
-      td.style.textAlign = 'center';
-      td.style.padding = '0.4rem 0.2rem';
-      td.style.background = '#fff';
-      td.style.borderBottom = '1px solid #f7b42c33';
-      td.style.minWidth = '90px';
-      td.style.fontWeight = '500';
-      td.style.fontSize = '1rem';
-      td.style.borderRadius = '0 0 7px 7px';
-      td.textContent = draftResults[t][r] || '';
-      row.appendChild(td);
+      const th = document.createElement('th');
+      th.textContent = t;
+      th.style.padding = '0.5rem';
+      th.style.background = '#fff6e0';
+      th.style.color = '#fc575eaa';
+      th.style.fontWeight = 'bold';
+      th.style.fontSize = '1.1rem';
+      th.style.borderRadius = '7px 7px 0 0';
+      header.appendChild(th);
     });
-    table.appendChild(row);
+    table.appendChild(header);
+    // Rows: rounds
+    for (let r = 0; r < rounds; r++) {
+      const row = document.createElement('tr');
+      teams.forEach((t, idx) => {
+        const td = document.createElement('td');
+        td.style.textAlign = 'center';
+        td.style.padding = '0.4rem 0.2rem';
+        td.style.background = '#fff';
+        td.style.borderBottom = '1px solid #f7b42c33';
+        td.style.minWidth = '90px';
+        td.style.fontWeight = '500';
+        td.style.fontSize = '1rem';
+        td.style.borderRadius = '0 0 7px 7px';
+        td.textContent = '';
+        row.appendChild(td);
+      });
+      table.appendChild(row);
+    }
+    draftBoard.innerHTML = '';
+    draftBoard.appendChild(table);
+    draftBoard.table = table;
   }
-  draftBoard.appendChild(table);
+  // Update only the changed cell
+  const table = draftBoard.table;
+  const rounds = Math.ceil(people.length / teams.length);
+  for (let r = 0; r < rounds; r++) {
+    for (let idx = 0; idx < teams.length; idx++) {
+      const t = teams[idx];
+      const td = table.rows[r+1]?.cells[idx];
+      if (td) {
+        td.textContent = draftResults[t][r] || '';
+        td.classList.remove('latest-pick');
+      }
+    }
+  }
+  // Highlight the most recent pick
+  if (draftIndex > 0) {
+    const lastPickIdx = draftIndex - 1;
+    const lastRound = Math.floor(lastPickIdx / teams.length);
+    const lastPickInRound = lastPickIdx % teams.length;
+    const lastTeamOrder = roundTeamOrders[lastRound] || teams;
+    const lastTeam = lastTeamOrder[lastPickInRound];
+    const teamIdx = teams.indexOf(lastTeam);
+    const td = table.rows[lastRound+1]?.cells[teamIdx];
+    if (td) td.classList.add('latest-pick');
+  }
 
   // Figure out current round and team
   const round = Math.floor(draftIndex / teams.length);
@@ -346,11 +375,6 @@ nextPickBtn.onclick = () => {
 function showResults() {
   showPhase('results');
   resultsBoard.innerHTML = '';
-  teams.forEach(t => {
-    const div = document.createElement('div');
-    div.innerHTML = `<strong>${t}</strong>: ${draftResults[t].join(', ')}`;
-    resultsBoard.appendChild(div);
-  });
   // Show fun message
   const msg = document.createElement('div');
   msg.style.textAlign = 'center';
@@ -359,7 +383,48 @@ function showResults() {
   msg.style.margin = '1.2rem 0 0.5rem 0';
   msg.style.color = '#fc575e';
   msg.innerHTML = '🎉 Draft Complete! Teams are ready! 🎉';
-  resultsBoard.prepend(msg);
+  resultsBoard.appendChild(msg);
+  // Team cards
+  const cardWrap = document.createElement('div');
+  cardWrap.style.display = 'flex';
+  cardWrap.style.flexWrap = 'wrap';
+  cardWrap.style.justifyContent = 'center';
+  cardWrap.style.gap = '1.5rem';
+  teams.forEach(t => {
+    const card = document.createElement('div');
+    card.style.background = 'linear-gradient(120deg,#fff6e0 60%,#f7b42c22 100%)';
+    card.style.borderRadius = '12px';
+    card.style.boxShadow = '0 2px 12px #fc575e18';
+    card.style.padding = '1.2rem 1.5rem';
+    card.style.minWidth = '180px';
+    card.style.textAlign = 'center';
+    card.style.fontWeight = '600';
+    card.style.fontSize = '1.08rem';
+    card.style.transition = 'transform 0.2s';
+    card.style.display = 'flex';
+    card.style.flexDirection = 'column';
+    card.style.alignItems = 'center';
+    card.style.border = '2px solid #f7b42c33';
+    card.innerHTML = `<div style="color:#fc575e;font-size:1.15rem;font-weight:700;margin-bottom:0.7rem;">${t}</div>`;
+    const ul = document.createElement('ul');
+    ul.style.listStyle = 'none';
+    ul.style.padding = '0';
+    ul.style.margin = '0';
+    draftResults[t].forEach(p => {
+      const li = document.createElement('li');
+      li.textContent = p;
+      li.style.background = '#fff';
+      li.style.margin = '0.2rem 0';
+      li.style.padding = '0.3rem 0.7rem';
+      li.style.borderRadius = '6px';
+      li.style.color = '#fc575e';
+      li.style.fontWeight = '500';
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    cardWrap.appendChild(card);
+  });
+  resultsBoard.appendChild(cardWrap);
   // Animate confetti
   launchConfetti();
 }

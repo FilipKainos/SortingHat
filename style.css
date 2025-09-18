@@ -1,3 +1,23 @@
+@keyframes fadeInRow {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#draft-board tr, #results-board tr {
+  animation: fadeInRow 0.5s ease;
+}
+
+.latest-pick {
+  background: linear-gradient(90deg, #f7b42c 60%, #fc575e 100%) !important;
+  color: #fff !important;
+  font-weight: 700;
+  animation: highlightPick 1.2s cubic-bezier(.4,2,.6,1) 1;
+}
+@keyframes highlightPick {
+  0% { background: #fff6e0; color: #fc575e; }
+  40% { background: #fc575e; color: #fff; }
+  100% { background: linear-gradient(90deg, #f7b42c 60%, #fc575e 100%); color: #fff; }
+}
 body {
   font-family: 'Quicksand', 'Segoe UI', Arial, sans-serif;
   margin: 0;
@@ -136,15 +156,51 @@ button:hover, .btn:hover {
   justify-content: center;
   margin-bottom: 1.5rem;
 }
-#draft-board > div, #results-board > div {
-  background: #f7b42c11;
-  border-radius: 10px;
-  box-shadow: 0 1px 6px #fc575e22;
-  padding: 1rem 1.2rem;
-  min-width: 160px;
+#draft-board table, #results-board table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px #fc575e18;
+  overflow: hidden;
+  margin-bottom: 1.2rem;
+}
+#draft-board th, #results-board th {
+  background: linear-gradient(90deg, #f7b42c 60%, #fc575e 100%);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  padding: 0.7rem 0.3rem;
+  border: none;
   text-align: center;
-  font-size: 1.08rem;
-  font-weight: 500;
+}
+#draft-board td, #results-board td {
+  background: #fff6e0;
+  color: #fc575e;
+  font-size: 1.05rem;
+  padding: 0.5rem 0.2rem;
+  border: none;
+  text-align: center;
+  transition: background 0.2s;
+}
+#draft-board tr:nth-child(even) td, #results-board tr:nth-child(even) td {
+  background: #ffe3c0;
+}
+#draft-board tr:hover td, #results-board tr:hover td {
+  background: #f7b42c33;
+}
+#draft-board th:first-child, #results-board th:first-child {
+  border-top-left-radius: 12px;
+}
+#draft-board th:last-child, #results-board th:last-child {
+  border-top-right-radius: 12px;
+}
+#draft-board tr:last-child td:first-child, #results-board tr:last-child td:first-child {
+  border-bottom-left-radius: 12px;
+}
+#draft-board tr:last-child td:last-child, #results-board tr:last-child td:last-child {
+  border-bottom-right-radius: 12px;
 }
 #draft-progress {
   text-align: center;
