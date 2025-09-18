@@ -1,0 +1,257 @@
+// State
+let teams = [];
+let people = [];
+let draftOrder = [];
+let draftResults = {};
+let draftIndex = 0;
+let phase = 'setup';
+
+// DOM Elements
+const setupPhase = document.getElementById('setup-phase');
+const draftPhase = document.getElementById('draft-phase');
+const resultsPhase = document.getElementById('results-phase');
+const teamForm = document.getElementById('team-form');
+const teamNameInput = document.getElementById('team-name');
+const teamList = document.getElementById('team-list');
+const personForm = document.getElementById('person-form');
+const personNameInput = document.getElementById('person-name');
+const personList = document.getElementById('person-list');
+const setupError = document.getElementById('setup-error');
+const startDraftBtn = document.getElementById('start-draft');
+const draftBoard = document.getElementById('draft-board');
+const draftProgress = document.getElementById('draft-progress');
+const nextPickBtn = document.getElementById('next-pick');
+const remainingPeople = document.getElementById('remaining-people');
+const resultsBoard = document.getElementById('results-board');
+const restartBtn = document.getElementById('restart');
+
+// Utility
+function renderTeams() {
+  teamList.innerHTML = '';
+  teams.forEach((team, i) => {
+    const li = document.createElement('li');
+    li.textContent = team;
+    const edit = document.createElement('button');
+    edit.textContent = 'Edit';
+    edit.onclick = () => editTeam(i);
+    const del = document.createElement('button');
+    del.textContent = 'Delete';
+    del.onclick = () => deleteTeam(i);
+    li.append(' ', edit, del);
+    teamList.appendChild(li);
+  });
+}
+function renderPeople() {
+  personList.innerHTML = '';
+  people.forEach((person, i) => {
+    const li = document.createElement('li');
+    li.textContent = person;
+    const edit = document.createElement('button');
+    edit.textContent = 'Edit';
+    edit.onclick = () => editPerson(i);
+    const del = document.createElement('button');
+    del.textContent = 'Delete';
+    del.onclick = () => deletePerson(i);
+    li.append(' ', edit, del);
+    personList.appendChild(li);
+  });
+}
+function showPhase(p) {
+  setupPhase.classList.toggle('hidden', p !== 'setup');
+  draftPhase.classList.toggle('hidden', p !== 'draft');
+  resultsPhase.classList.toggle('hidden', p !== 'results');
+  phase = p;
+}
+function validateSetup() {
+  if (teams.length < 2) return 'At least 2 teams required.';
+  if (people.length < 2) return 'At least 2 participants required.';
+  return '';
+}
+
+// Team/Person Management
+teamForm.onsubmit = e => {
+  e.preventDefault();
+  const name = teamNameInput.value.trim();
+  if (!name) return;
+  teams.push(name);
+  teamNameInput.value = '';
+  renderTeams();
+};
+personForm.onsubmit = e => {
+  e.preventDefault();
+  const name = personNameInput.value.trim();
+  if (!name) return;
+  people.push(name);
+  personNameInput.value = '';
+  renderPeople();
+};
+function editTeam(i) {
+  const newName = prompt('Edit team name:', teams[i]);
+  if (newName) {
+    teams[i] = newName.trim();
+    renderTeams();
+  }
+}
+function deleteTeam(i) {
+  teams.splice(i, 1);
+  renderTeams();
+}
+function editPerson(i) {
+  const newName = prompt('Edit participant name:', people[i]);
+  if (newName) {
+    people[i] = newName.trim();
+    renderPeople();
+  }
+}
+function deletePerson(i) {
+  people.splice(i, 1);
+  renderPeople();
+}
+
+// Draft Logic
+function startDraft() {
+  const err = validateSetup();
+  if (err) {
+    setupError.textContent = err;
+    setupError.classList.add('active');
+    return;
+  }
+  setupError.textContent = '';
+  setupError.classList.remove('active');
+  // Prepare draft
+  draftOrder = shuffle([...people]);
+  draftResults = {};
+  teams.forEach(t => draftResults[t] = []);
+  draftIndex = 0;
+  showPhase('draft');
+  renderDraft();
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function renderDraft() {
+  // Visual round-based board
+  draftBoard.innerHTML = '';
+  const rounds = Math.ceil(people.length / teams.length);
+  const table = document.createElement('table');
+  table.style.width = '100%';
+  table.style.borderCollapse = 'collapse';
+  // Header row: team names
+  const header = document.createElement('tr');
+  teams.forEach((t, idx) => {
+    const th = document.createElement('th');
+    th.textContent = t;
+    th.style.padding = '0.5rem';
+    th.style.background = idx === (draftIndex % teams.length) ? '#f7b42c33' : '#fff6e0';
+    th.style.color = idx === (draftIndex % teams.length) ? '#fc575e' : '#fc575eaa';
+    th.style.fontWeight = 'bold';
+    th.style.fontSize = '1.1rem';
+    th.style.borderRadius = '7px 7px 0 0';
+    header.appendChild(th);
+  });
+  table.appendChild(header);
+  // Rows: rounds
+  for (let r = 0; r < rounds; r++) {
+    const row = document.createElement('tr');
+    teams.forEach((t, idx) => {
+      const td = document.createElement('td');
+      td.style.textAlign = 'center';
+      td.style.padding = '0.4rem 0.2rem';
+      td.style.background = '#fff';
+      td.style.borderBottom = '1px solid #f7b42c33';
+      td.style.minWidth = '90px';
+      td.style.fontWeight = '500';
+      td.style.fontSize = '1rem';
+      td.style.borderRadius = '0 0 7px 7px';
+      td.textContent = draftResults[t][r] || '';
+      row.appendChild(td);
+    });
+    table.appendChild(row);
+  }
+  draftBoard.appendChild(table);
+
+  // Progress
+  const round = Math.floor(draftIndex / teams.length) + 1;
+  const teamTurn = teams[draftIndex % teams.length];
+  draftProgress.innerHTML = `<span style="color:#f7b42c">Round ${round}</span> – <span style="color:#fc575e;font-weight:700">${teamTurn}</span>'s turn`;
+
+  // Remaining participants
+  const remaining = draftOrder.length - draftIndex;
+  const unassigned = draftOrder.slice(draftIndex);
+  remainingPeople.innerHTML = `<strong>${remaining}</strong> participant(s) left: <span style="color:#fc575e">${unassigned.join(', ')}</span>`;
+
+  nextPickBtn.disabled = draftIndex >= draftOrder.length;
+  if (draftIndex >= draftOrder.length) {
+    nextPickBtn.textContent = 'Finish Draft';
+  } else {
+    nextPickBtn.textContent = 'Next Pick';
+  }
+}
+nextPickBtn.onclick = () => {
+  if (draftIndex < draftOrder.length) {
+    const team = teams[draftIndex % teams.length];
+    draftResults[team].push(draftOrder[draftIndex]);
+    draftIndex++;
+    renderDraft();
+  } else {
+    showResults();
+  }
+};
+function showResults() {
+  showPhase('results');
+  resultsBoard.innerHTML = '';
+  teams.forEach(t => {
+    const div = document.createElement('div');
+    div.innerHTML = `<strong>${t}</strong>: ${draftResults[t].join(', ')}`;
+    resultsBoard.appendChild(div);
+  });
+  // Show fun message
+  const msg = document.createElement('div');
+  msg.style.textAlign = 'center';
+  msg.style.fontSize = '1.4rem';
+  msg.style.fontWeight = '700';
+  msg.style.margin = '1.2rem 0 0.5rem 0';
+  msg.style.color = '#fc575e';
+  msg.innerHTML = '🎉 Draft Complete! Teams are ready! 🎉';
+  resultsBoard.prepend(msg);
+  // Animate confetti
+  launchConfetti();
+}
+// Confetti animation
+function launchConfetti() {
+  const confetti = document.querySelector('.confetti');
+  if (!confetti) return;
+  confetti.innerHTML = '';
+  const colors = ['#fc575e', '#f7b42c', '#fff6e0', '#ffe3c0'];
+  const count = 40;
+  for (let i = 0; i < count; i++) {
+    const span = document.createElement('span');
+    span.style.setProperty('--color', colors[Math.floor(Math.random()*colors.length)]);
+    span.style.setProperty('--top', Math.random()*10 + '%');
+    span.style.setProperty('--left', Math.random()*100 + '%');
+    span.style.opacity = 0.7 + Math.random()*0.3;
+    span.style.width = span.style.height = (10 + Math.random()*10) + 'px';
+    span.style.animationDelay = (Math.random()*1.5) + 's';
+    confetti.appendChild(span);
+  }
+  // Remove confetti after 3s
+  setTimeout(() => {
+    confetti.innerHTML = '';
+  }, 3200);
+}
+startDraftBtn.onclick = startDraft;
+restartBtn.onclick = () => {
+  teams = [];
+  people = [];
+  renderTeams();
+  renderPeople();
+  showPhase('setup');
+};
+// Initial render
+renderTeams();
+renderPeople();
+showPhase('setup');
