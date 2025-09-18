@@ -1,3 +1,4 @@
+let latestPick = null;
 // State
 let teams = [];
 let people = [];
@@ -203,6 +204,9 @@ function deletePerson(i) {
 
 // Draft Logic
 function startDraft() {
+  latestPick = null;
+  // Reset draft state for live rendering
+  window.draftState = [];
   const err = validateSetup();
   if (err) {
     showSetupError(err);
@@ -232,109 +236,97 @@ function shuffle(arr) {
   return arr;
 }
 function renderDraft() {
+  // Remove previous highlights and animations
+  const prevHighlights = draftBoard.querySelectorAll('.latest-pick');
+  prevHighlights.forEach(el => el.classList.remove('latest-pick'));
+  const prevAnims = draftBoard.querySelectorAll('.card-animate');
+  prevAnims.forEach(el => el.classList.remove('card-animate'));
+
+  // Highlight and animate the latest pick if available
+  if (typeof latestPick === 'object' && latestPick !== null && latestPick.teamIdx !== undefined && latestPick.round !== undefined) {
+    const cardWrap = draftBoard.querySelector('.draft-cards-flex');
+    if (cardWrap) {
+      const card = cardWrap.children[latestPick.teamIdx];
+      if (card) {
+        // Animate the card
+        card.classList.add('card-animate');
+        card.addEventListener('animationend', () => card.classList.remove('card-animate'), { once: true });
+        // Highlight the pick cell
+        const pickCells = card.querySelectorAll('.team-picks');
+        const pickCell = pickCells[latestPick.round];
+  if (pickCell && pickCell.textContent.trim() !== '') pickCell.classList.add('latest-pick');
+      }
+    }
+  }
   // Visual round-based board
   // Only create the table once and update cells for new picks
-  // Remove any previous flex card layout
-  const oldCards = draftBoard.querySelector('.draft-cards-flex');
-  if (oldCards) oldCards.remove();
-  if (!draftBoard.table) {
-    const rounds = Math.ceil(people.length / teams.length);
-    const table = document.createElement('table');
-    table.style.width = '100%';
-    table.style.borderCollapse = 'collapse';
-    // Header row: team names
-    const header = document.createElement('tr');
-    teams.forEach((t, idx) => {
-      const th = document.createElement('th');
-      th.textContent = t;
-      th.style.padding = '0.5rem';
-      th.style.background = '#fff6e0';
-      th.style.color = '#fc575eaa';
-      th.style.fontWeight = 'bold';
-      th.style.fontSize = '1.1rem';
-      th.style.borderRadius = '7px 7px 0 0';
-      header.appendChild(th);
-    });
-    table.appendChild(header);
-    // Rows: rounds
+  // Remove any previous card layout
+  draftBoard.innerHTML = '';
+  let rounds = Math.ceil(people.length / teams.length);
+  // Card layout for draft board (like results)
+  const cardWrap = document.createElement('div');
+  cardWrap.className = 'draft-cards-flex';
+  cardWrap.style.display = 'flex';
+  cardWrap.style.flexWrap = 'wrap';
+  cardWrap.style.justifyContent = 'center';
+  cardWrap.style.gap = '1.5rem';
+  cardWrap.style.marginTop = '0.5rem';
+  // Use the current draft state to fill picks as they happen
+  // Assume draftState is a 2D array: draftState[round][teamIdx] = pick or ''
+  for (let idx = 0; idx < teams.length; idx++) {
+    const t = teams[idx];
+    const card = document.createElement('div');
+    card.className = 'draft-card';
+    card.style.background = 'linear-gradient(120deg,#fff6e0 60%,#f7b42c22 100%)';
+    card.style.borderRadius = '12px';
+    card.style.boxShadow = '0 2px 12px #fc575e18';
+    card.style.padding = '1.2rem 1.5rem';
+    card.style.minWidth = '180px';
+    card.style.textAlign = 'center';
+    card.style.fontWeight = '600';
+    card.style.fontSize = '1.08rem';
+    card.style.transition = 'transform 0.2s';
+    card.style.display = 'flex';
+    card.style.flexDirection = 'column';
+    card.style.alignItems = 'center';
+    card.style.border = '2px solid #f7b42c33';
+    // Team name
+    const name = document.createElement('div');
+    name.className = 'team-name';
+    name.style.color = '#fc575e';
+    name.style.fontSize = '1.15rem';
+    name.style.fontWeight = '700';
+    name.style.marginBottom = '0.7rem';
+    name.textContent = t;
+    card.appendChild(name);
+    // Team picks (vertical, each in its own box)
     for (let r = 0; r < rounds; r++) {
-      const row = document.createElement('tr');
-      teams.forEach((t, idx) => {
-        const td = document.createElement('td');
-        td.style.textAlign = 'center';
-        td.style.padding = '0.4rem 0.2rem';
-        td.style.background = '#fff';
-        td.style.borderBottom = '1px solid #f7b42c33';
-        td.style.minWidth = '90px';
-        td.style.fontWeight = '500';
-        td.style.fontSize = '1rem';
-        td.style.borderRadius = '0 0 7px 7px';
-        td.textContent = '';
-        row.appendChild(td);
-      });
-      table.appendChild(row);
+      const pick = (window.draftState && window.draftState[r] && window.draftState[r][idx]) ? window.draftState[r][idx] : '';
+      const pickCell = document.createElement('div');
+      pickCell.className = 'team-picks';
+      pickCell.style.margin = '0.2rem 0';
+      pickCell.style.padding = '0.3rem 0.7rem';
+      pickCell.style.borderRadius = '6px';
+      pickCell.style.fontWeight = '500';
+      pickCell.style.minHeight = '1.2em';
+      pickCell.style.display = 'inline-block';
+      pickCell.style.background = pick ? '#fff' : 'transparent';
+      pickCell.style.boxSizing = 'border-box';
+      pickCell.textContent = pick;
+      // Highlight only the latest pick
+      if (latestPick && latestPick.teamIdx === idx && latestPick.round === r && pick) {
+        pickCell.classList.add('latest-pick');
+      }
+      card.appendChild(pickCell);
     }
-    draftBoard.innerHTML = '';
-  // Always wrap table in a scrollable div with .scroll-x
-  const scrollDiv = document.createElement('div');
-  scrollDiv.className = 'scroll-x';
-  scrollDiv.appendChild(table);
-  draftBoard.appendChild(scrollDiv);
-  draftBoard.table = table;
-    // --- FLEX CARD LAYOUT FOR MOBILE ---
-    const cardsFlex = document.createElement('div');
-    cardsFlex.className = 'draft-cards-flex';
-    cardsFlex.style.display = 'none'; // default hidden, shown by CSS on mobile
-    teams.forEach((t, idx) => {
-      const card = document.createElement('div');
-      card.className = 'draft-card';
-      // Team name
-      const name = document.createElement('div');
-      name.className = 'team-name';
-      name.textContent = t;
-      card.appendChild(name);
-      // Team picks (vertical)
-      for (let r = 0; r < rounds; r++) {
-        const pickCell = document.createElement('div');
-        pickCell.className = 'team-picks';
-        // If pick exists, show it
-        if (table.rows[r+1] && table.rows[r+1].cells[idx] && table.rows[r+1].cells[idx].textContent) {
-          pickCell.textContent = table.rows[r+1].cells[idx].textContent;
-        } else {
-          pickCell.textContent = '';
-        }
-        card.appendChild(pickCell);
-      }
-      cardsFlex.appendChild(card);
-    });
-    cardsFlex.style.gap = '1rem';
-    cardsFlex.style.marginTop = '0.5rem';
-    draftBoard.appendChild(cardsFlex);
+    cardWrap.appendChild(card);
   }
-  // After updating table, update flex cards for mobile
-  const cardsFlex = draftBoard.querySelector('.draft-cards-flex');
-  if (cardsFlex && draftBoard.table) {
-    // Update picks in cards
-    const rounds = Math.ceil(people.length / teams.length);
-    teams.forEach((t, idx) => {
-      const card = cardsFlex.children[idx];
-      if (!card) return;
-      // Update picks
-      let pickIdx = 0;
-      for (let r = 0; r < rounds; r++) {
-        const pickCell = card.querySelectorAll('.team-picks')[r];
-        if (draftBoard.table.rows[r+1] && draftBoard.table.rows[r+1].cells[idx]) {
-          pickCell.textContent = draftBoard.table.rows[r+1].cells[idx].textContent;
-        } else {
-          pickCell.textContent = '';
-        }
-        pickIdx++;
-      }
-    });
-  }
+  draftBoard.appendChild(cardWrap);
+  draftBoard.table = null; // No table anymore
+  // No table to update, all picks are in cards
   // Update only the changed cell
   const table = draftBoard.table;
-  const rounds = Math.ceil(people.length / teams.length);
+  // rounds already declared above
   for (let r = 0; r < rounds; r++) {
     for (let idx = 0; idx < teams.length; idx++) {
       const t = teams[idx];
@@ -398,9 +390,15 @@ nextPickBtn.onclick = () => {
       renderDraft();
       return;
     }
-    draftResults[team].push(draftOrder[draftIndex]);
-    draftIndex++;
-    renderDraft();
+  draftResults[team].push(draftOrder[draftIndex]);
+  // Track picks in draftState for live rendering
+  if (!window.draftState[round]) window.draftState[round] = [];
+  const teamIdx = teams.indexOf(team);
+  window.draftState[round][teamIdx] = draftOrder[draftIndex];
+  // Set latestPick for highlight/animation
+  latestPick = { teamIdx, round };
+  draftIndex++;
+  renderDraft();
     if (draftIndex >= draftOrder.length) {
       nextPickBtn.textContent = 'Finish Draft';
     }
@@ -423,8 +421,14 @@ nextPickBtn.onclick = () => {
         draftIndex++;
         continue;
       }
-      draftResults[team].push(draftOrder[draftIndex]);
-      draftIndex++;
+  draftResults[team].push(draftOrder[draftIndex]);
+  // Track picks in draftState for live rendering
+  if (!window.draftState[round]) window.draftState[round] = [];
+  const teamIdx = teams.indexOf(team);
+  window.draftState[round][teamIdx] = draftOrder[draftIndex];
+  // Set latestPick for highlight/animation
+  latestPick = { teamIdx, round };
+  draftIndex++;
     }
     showResults();
   }

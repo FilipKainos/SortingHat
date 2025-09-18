@@ -1,3 +1,26 @@
+/* Highlight and animate the latest pick in draft card layout */
+.draft-card .team-picks.latest-pick {
+  background: linear-gradient(90deg, #f7b42c 60%, #fc575e 100%) !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 0 3px #fc575e88, 0 2px 12px #fc575e33 !important;
+  border: 2px solid #fc575e !important;
+  z-index: 3;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s, border 0.2s;
+}
+
+.card-animate {
+  animation: card-bounce 0.45s cubic-bezier(.4,1.6,.6,1) 1;
+  z-index: 2;
+}
+
+@keyframes card-bounce {
+  0% { transform: scale(1); }
+  20% { transform: scale(1.08); }
+  60% { transform: scale(1.13); }
+  80% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
 /* Responsive: On small screens, show draft board as flex cards instead of table */
 @media (max-width: 700px) {
   #draft-board .scroll-x {
