@@ -72,52 +72,101 @@ function validateSetup() {
 teamForm.onsubmit = e => {
   e.preventDefault();
   const name = teamNameInput.value.trim();
-  if (!name) return;
+  if (!name) {
+    showSetupError('Team name cannot be empty.');
+    return;
+  }
+  if (teams.includes(name)) {
+    showSetupError('Team name must be unique.');
+    return;
+  }
   teams.push(name);
   teamNameInput.value = '';
   renderTeams();
+  clearSetupError();
 };
 personForm.onsubmit = e => {
   e.preventDefault();
   const name = personNameInput.value.trim();
-  if (!name) return;
+  if (!name) {
+    showSetupError('Participant name cannot be empty.');
+    return;
+  }
+  if (people.includes(name)) {
+    showSetupError('Participant name must be unique.');
+    return;
+  }
   people.push(name);
   personNameInput.value = '';
   renderPeople();
+  clearSetupError();
 };
+
+function showSetupError(msg) {
+  setupError.textContent = msg;
+  setupError.classList.add('active');
+}
+function clearSetupError() {
+  setupError.textContent = '';
+  setupError.classList.remove('active');
+}
 function editTeam(i) {
-  const newName = prompt('Edit team name:', teams[i]);
-  if (newName) {
-    teams[i] = newName.trim();
-    renderTeams();
+  const current = teams[i];
+  const newName = prompt('Edit team name:', current);
+  if (newName === null) return; // Cancelled
+  const trimmed = newName.trim();
+  if (!trimmed) {
+    showSetupError('Team name cannot be empty.');
+    return;
   }
+  if (teams.includes(trimmed) && trimmed !== current) {
+    showSetupError('Team name must be unique.');
+    return;
+  }
+  teams[i] = trimmed;
+  renderTeams();
+  clearSetupError();
 }
 function deleteTeam(i) {
-  teams.splice(i, 1);
-  renderTeams();
-}
-function editPerson(i) {
-  const newName = prompt('Edit participant name:', people[i]);
-  if (newName) {
-    people[i] = newName.trim();
-    renderPeople();
+  if (confirm(`Are you sure you want to delete team "${teams[i]}"?`)) {
+    teams.splice(i, 1);
+    renderTeams();
+    clearSetupError();
   }
 }
-function deletePerson(i) {
-  people.splice(i, 1);
+function editPerson(i) {
+  const current = people[i];
+  const newName = prompt('Edit participant name:', current);
+  if (newName === null) return; // Cancelled
+  const trimmed = newName.trim();
+  if (!trimmed) {
+    showSetupError('Participant name cannot be empty.');
+    return;
+  }
+  if (people.includes(trimmed) && trimmed !== current) {
+    showSetupError('Participant name must be unique.');
+    return;
+  }
+  people[i] = trimmed;
   renderPeople();
+  clearSetupError();
+}
+function deletePerson(i) {
+  if (confirm(`Are you sure you want to delete participant "${people[i]}"?`)) {
+    people.splice(i, 1);
+    renderPeople();
+    clearSetupError();
+  }
 }
 
 // Draft Logic
 function startDraft() {
   const err = validateSetup();
   if (err) {
-    setupError.textContent = err;
-    setupError.classList.add('active');
+    showSetupError(err);
     return;
   }
-  setupError.textContent = '';
-  setupError.classList.remove('active');
+  clearSetupError();
   // Prepare draft
   draftOrder = shuffle([...people]);
   draftResults = {};
