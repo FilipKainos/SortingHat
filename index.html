@@ -58,12 +58,14 @@
     <!-- Draft Phase -->
     <section id="draft-phase" class="hidden">
       <h2>Draft In Progress</h2>
-      <div id="draft-board"></div>
-      <div id="draft-progress"></div>
-      <div style="display:flex; flex-direction:column; align-items:center; gap:0.5rem; margin-top:1.2rem;">
-        <button id="next-pick">Next Pick</button>
-        <div id="remaining-people"></div>
+      <div class="draft-controls-row">
+        <button id="next-pick" class="btn">Next Pick</button>
+        <button id="reset-picks" class="btn">Reset Picks</button>
+        <button id="assign-all" class="btn">Assign All</button>
       </div>
+      <div id="draft-progress"></div>
+      <div id="remaining-people"></div>
+      <div id="draft-board"></div>
     </section>
 
     <!-- Results Phase -->

@@ -1,4 +1,3 @@
-
 // Settings modal logic
 const settingsBtn = document.getElementById('settings-btn');
 const settingsModal = document.getElementById('settings-modal');
@@ -48,6 +47,8 @@ const nextPickBtn = document.getElementById('next-pick');
 const remainingPeople = document.getElementById('remaining-people');
 const resultsBoard = document.getElementById('results-board');
 const restartBtn = document.getElementById('restart');
+const assignAllBtn = document.getElementById('assign-all');
+const resetPicksBtn = document.getElementById('reset-picks');
 
 // Utility
 function renderTeams() {
@@ -335,6 +336,10 @@ function renderDraft() {
       pickCell.textContent = pick;
       // Highlight only the latest pick
       if (latestPick && latestPick.teamIdx === idx && latestPick.round === r && pick) {
+        // Force animation replay by removing and re-adding the class
+        pickCell.classList.remove('latest-pick');
+        // Trigger reflow
+        void pickCell.offsetWidth;
         pickCell.classList.add('latest-pick');
       }
       card.appendChild(pickCell);
@@ -453,6 +458,67 @@ nextPickBtn.onclick = () => {
     showResults();
   }
 };
+if (assignAllBtn) {
+  assignAllBtn.onclick = () => {
+    // Assign all remaining picks instantly
+    while (draftIndex < draftOrder.length) {
+      // Use randomized team order for each round
+      const round = Math.floor(draftIndex / teams.length);
+      const pickInRound = draftIndex % teams.length;
+      const teamOrder = roundTeamOrders[round] || teams;
+      // Find next team that hasn't reached max size (if set)
+      let team = null;
+      let searchCount = 0;
+      do {
+        team = teamOrder[(pickInRound + searchCount) % teams.length];
+        searchCount++;
+      } while (
+        maxTeamSize && draftResults[team].length >= maxTeamSize && searchCount <= teams.length
+      );
+      if (maxTeamSize && draftResults[team].length >= maxTeamSize) {
+        draftIndex++;
+        continue;
+      }
+      draftResults[team].push(draftOrder[draftIndex]);
+      if (!window.draftState[round]) window.draftState[round] = [];
+      const teamIdx = teams.indexOf(team);
+      window.draftState[round][teamIdx] = draftOrder[draftIndex];
+      draftIndex++;
+    }
+    latestPick = null;
+    renderDraft();
+    // Animate all picks with pick-bounce
+    setTimeout(() => {
+      document.querySelectorAll('.team-picks').forEach(cell => {
+        cell.classList.remove('latest-pick');
+        cell.classList.remove('pick-bounce-animate');
+        void cell.offsetWidth;
+        if (cell.textContent.trim() !== '') {
+          cell.classList.add('pick-bounce-animate');
+        }
+      });
+    }, 0);
+  };
+}
+if (resetPicksBtn) {
+  resetPicksBtn.onclick = () => {
+    // Reset draft assignments/results, keep teams and people
+    draftOrder = shuffle([...people]);
+    draftResults = {};
+    teams.forEach(t => draftResults[t] = []);
+    draftIndex = 0;
+    window.draftState = [];
+    latestPick = null;
+    // Prepare random team order for each round
+    roundTeamOrders = [];
+    const rounds = Math.ceil(draftOrder.length / teams.length);
+    for (let r = 0; r < rounds; r++) {
+      roundTeamOrders.push(shuffle([...teams]));
+    }
+    showPhase('draft');
+    renderDraft();
+  };
+}
 function showResults() {
   showPhase('results');
   resultsBoard.innerHTML = '';
@@ -548,3 +614,29 @@ restartBtn.onclick = () => {
 renderTeams();
 renderPeople();
 showPhase('setup');
+
+// Animate all cards on phase change and after rendering draft board
+function animateAllCards() {
+  setTimeout(() => {
+    document.querySelectorAll('.draft-card').forEach(card => {
+      card.classList.remove('card-animate');
+      void card.offsetWidth;
+      card.classList.add('card-animate');
+      card.addEventListener('animationend', () => card.classList.remove('card-animate'), { once: true });
+    });
+  }, 0);
+}
+
+// Patch showPhase to animate cards at phase start
+const originalShowPhase = showPhase;
+showPhase = function(p) {
+  originalShowPhase(p);
+  setTimeout(animateAllCards, 0);
+};
+
+// Patch renderDraft to animate cards after rendering
+const originalRenderDraft = renderDraft;
+renderDraft = function() {
+  originalRenderDraft();
+  animateAllCards();
+};
