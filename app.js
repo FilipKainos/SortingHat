@@ -39,10 +39,39 @@ function renderTeams() {
     edit.onclick = () => editTeam(i);
     const del = document.createElement('button');
     del.textContent = 'Delete';
-    del.onclick = () => deleteTeam(i);
+    del.onclick = () => showTeamDeleteConfirm(i, li, edit, del);
     li.append(' ', edit, del);
     teamList.appendChild(li);
   });
+}
+
+function showTeamDeleteConfirm(i, li, editBtn, delBtn) {
+  // Remove edit and delete buttons
+  editBtn.style.display = 'none';
+  delBtn.style.display = 'none';
+  // Add confirmation prompt
+  const confirmSpan = document.createElement('span');
+  confirmSpan.style.marginLeft = '0.5rem';
+  confirmSpan.textContent = 'Are you sure? ';
+  const yesBtn = document.createElement('button');
+  yesBtn.textContent = 'Y';
+  yesBtn.style.marginLeft = '0.2rem';
+  yesBtn.onclick = () => {
+    teams.splice(i, 1);
+    renderTeams();
+    clearSetupError();
+  };
+  const noBtn = document.createElement('button');
+  noBtn.textContent = 'N';
+  noBtn.style.marginLeft = '0.2rem';
+  noBtn.onclick = () => {
+    confirmSpan.remove();
+    editBtn.style.display = '';
+    delBtn.style.display = '';
+  };
+  confirmSpan.appendChild(yesBtn);
+  confirmSpan.appendChild(noBtn);
+  li.appendChild(confirmSpan);
 }
 function renderPeople() {
   personList.innerHTML = '';
@@ -54,10 +83,37 @@ function renderPeople() {
     edit.onclick = () => editPerson(i);
     const del = document.createElement('button');
     del.textContent = 'Delete';
-    del.onclick = () => deletePerson(i);
+    del.onclick = () => showPersonDeleteConfirm(i, li, edit, del);
     li.append(' ', edit, del);
     personList.appendChild(li);
   });
+}
+
+function showPersonDeleteConfirm(i, li, editBtn, delBtn) {
+  editBtn.style.display = 'none';
+  delBtn.style.display = 'none';
+  const confirmSpan = document.createElement('span');
+  confirmSpan.style.marginLeft = '0.5rem';
+  confirmSpan.textContent = 'Are you sure? ';
+  const yesBtn = document.createElement('button');
+  yesBtn.textContent = 'Y';
+  yesBtn.style.marginLeft = '0.2rem';
+  yesBtn.onclick = () => {
+    people.splice(i, 1);
+    renderPeople();
+    clearSetupError();
+  };
+  const noBtn = document.createElement('button');
+  noBtn.textContent = 'N';
+  noBtn.style.marginLeft = '0.2rem';
+  noBtn.onclick = () => {
+    confirmSpan.remove();
+    editBtn.style.display = '';
+    delBtn.style.display = '';
+  };
+  confirmSpan.appendChild(yesBtn);
+  confirmSpan.appendChild(noBtn);
+  li.appendChild(confirmSpan);
 }
 function showPhase(p) {
   setupPhase.classList.toggle('hidden', p !== 'setup');
@@ -118,30 +174,7 @@ function clearSetupError() {
   setupError.textContent = '';
   setupError.classList.remove('active');
 }
-function editTeam(i) {
-  const current = teams[i];
-  const newName = prompt('Edit team name:', current);
-  if (newName === null) return; // Cancelled
-  const trimmed = newName.trim();
-  if (!trimmed) {
-    showSetupError('Team name cannot be empty.');
-    return;
-  }
-  if (teams.includes(trimmed) && trimmed !== current) {
-    showSetupError('Team name must be unique.');
-    return;
-  }
-  teams[i] = trimmed;
-  renderTeams();
-  clearSetupError();
-}
-function deleteTeam(i) {
-  if (confirm(`Are you sure you want to delete team "${teams[i]}"?`)) {
-    teams.splice(i, 1);
-    renderTeams();
-    clearSetupError();
-  }
-}
+// deleteTeam and deletePerson replaced by inline confirmation
 function editPerson(i) {
   const current = people[i];
   const newName = prompt('Edit participant name:', current);
