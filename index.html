@@ -12,8 +12,9 @@
     <h1>Draft Pick Application</h1>
     <!-- Setup Phase -->
     <section id="setup-phase">
-      <h2>Setup</h2>
-      <div class="flex">
+  <h2>Setup</h2>
+  <div id="setup-error" class="error" style="margin-top:0.5rem;margin-bottom:0.5rem;"></div>
+  <div class="flex">
         <div style="flex:1">
           <h3>Teams</h3>
           <form id="team-form">
@@ -31,8 +32,7 @@
           <ul id="person-list" class="list"></ul>
         </div>
       </div>
-      <div id="setup-error" class="error"></div>
-      <button id="start-draft">Start Draft</button>
+  <button id="start-draft">Start Draft</button>
     </section>
 
     <!-- Draft Phase -->
@@ -40,8 +40,10 @@
       <h2>Draft In Progress</h2>
       <div id="draft-board"></div>
       <div id="draft-progress"></div>
-      <button id="next-pick">Next Pick</button>
-      <div id="remaining-people"></div>
+      <div style="display:flex; flex-direction:column; align-items:center; gap:0.5rem; margin-top:1.2rem;">
+        <button id="next-pick">Next Pick</button>
+        <div id="remaining-people"></div>
+      </div>
     </section>
 
     <!-- Results Phase -->
